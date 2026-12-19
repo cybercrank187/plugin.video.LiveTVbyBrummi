@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <addon id="script.tvguide.fullscreen" name="LiveTV+ by Brummi"
-version="0.21.0"
+version="0.21.1"
 provider-name="vmod-scripts">
     <requires>
         <import addon="xbmc.python" version="3.0.0"/>
@@ -27,7 +27,7 @@ provider-name="vmod-scripts">
         <source>https://github.com/primaeval/script.tvguide.fullscreen</source>
         <website>https://github.com/primaeval/script.tvguide.fullscreen</website>
         <email>primaeval</email>
-        <news>v0.21.0 (vmod-scripts): Joyn-EPG fuer Free-TV-Sender, Online-Senderlogos (tv-logos/iptv-org), Auf/Ab-Buttons in der Leiste, Sender ohne EPG ausblendbar (Standard an), deutsche Senderreihenfolge</news>
+        <news>v0.21.1 (vmod-scripts): Neues Addon-Icon, Release-Zip als LiveTV+by_Brummi; v0.21.0: Joyn-EPG fuer Free-TV-Sender, Online-Senderlogos (tv-logos/iptv-org), Auf/Ab-Buttons in der Leiste, Sender ohne EPG ausblendbar (Standard an), deutsche Senderreihenfolge</news>
         <assets>
             <icon>icon.png</icon>
             <fanart>fanart.jpg</fanart>

@@ -1,3 +1,7 @@
+version 0.21.1 (vmod-scripts)
+- Neues Addon-Icon (ohne Kerze, Schleife und Rahmen)
+- Release-Zip heisst jetzt LiveTV+by_Brummi-<version>.zip (Addon-ID bleibt script.tvguide.fullscreen)
+
 version 0.21.0 (vmod-scripts)
 - Joyn-EPG: Programmdaten der Joyn-Live-Sender direkt von der Joyn-API (anonym, Region wie Free-EPG, Aktualisierung im EPG-Intervall,
   gemeinsam mit dem Free-EPG) ergaenzen es fuer Free-TV- und Vavoo-Sender
