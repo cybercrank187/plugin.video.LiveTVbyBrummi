@@ -26,3 +26,35 @@ unveraenderte Liste nicht erneut uebertragen. Bei einem Fehler bleibt die
 letzte gueltige Kopie nutzbar. Dateilisten werden manuell neu eingelesen.
 Pro Liste gilt eine Grenze von 16 MiB; die Anzahl der Listen ist nicht fest
 begrenzt.
+## EPG, Logos und Senderliste
+
+**Joyn-EPG:** LiveTV+ laedt die Programmdaten der Joyn-Live-Sender direkt von
+der Joyn-API (anonym, ohne Konto) fuer die Region des Free-EPG und legt sie als
+`epg_joyn_<Region>.xml` im Profil ab (Erneuerung alle 6 Stunden, Joyn liefert
+rund einen Tag voraus). Free-TV-Sender (die Joyn-Sender) und Vavoo-Sender, die
+im Free-EPG fehlen, bekommen so Programmdaten; bei Sendern, die in beiden
+Quellen vorkommen, hat das Free-EPG Vorrang. Abschaltbar unter
+*Live TV+ > Joyn-EPG zusaetzlich nutzen*.
+
+**Eigene XMLTV-Quellen:** Unter *XMLTV* koennen bis zu drei eigene Dateien
+oder URLs eingetragen werden. Sie aendern nichts an der Grundeinstellung
+(Vavoo-/Free-TV-Sender, Free-EPG, Joyn-EPG, Reihenfolge): Die Grundeinstellung
+wird zuerst importiert, danach kommen aus der eigenen XML nur Sender hinzu,
+deren ID dort noch nicht vorhanden ist (inklusive ihrer Sendungen). Werden
+Sender ohne EPG-Daten angezeigt, steht in deren Zeile der Sendername.
+
+**Online-Logos:** Fehlende Senderlogos werden aus
+[tv-logo/tv-logos](https://github.com/tv-logo/tv-logos) und
+[iptv-org](https://github.com/iptv-org/api) ergaenzt. Der Namensindex wird im
+Profil (`online_logos.json`) gespeichert und woechentlich erneuert; die
+Bilder selbst laedt Kodi bei Bedarf. Abschaltbar unter *Live TV+ > Fehlende
+Senderlogos online laden*.
+
+**Senderliste:** Sender ohne EPG-Daten werden standardmaessig ausgeblendet
+(*Live TV+ > Sender ohne EPG-Daten ausblenden*). Die Sortierung folgt der
+deutschen Senderreihenfolge (Das Erste, ZDF, RTL, Sat.1, ProSieben, VOX,
+Kabel Eins, RTL Zwei, ORF, Dritte, ..., danach alle Sky-Sender, danach der
+Rest alphabetisch). Eigene Sender koennen Komma-getrennt an den Anfang
+gestellt werden; alternativ ist alphabetische Sortierung oder die
+Reihenfolge der Quelle waehlbar. In der unteren Leiste blaettern **auf** und
+**ab** seitenweise durch die Senderliste.

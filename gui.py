@@ -161,6 +161,15 @@ def remove_formatting(label):
     return label
 
 
+def no_programs_label(channel, message):
+    """Beschriftung fuer Sender ohne Programmdaten: Sendername, optional mit Zusatztext."""
+    title = (channel.title or '').strip()
+    message = (message or '').strip()
+    if message and message != '-':
+        return '%s  -  %s' % (title, message) if title else message
+    return title or message
+
+
 class Point(object):
     def __init__(self):
         self.x = self.y = 0
@@ -3842,7 +3851,7 @@ class TVGuide(xbmcgui.WindowXML):
                 self.epgView.top + self.epgView.cellHeight * idx,
                 (self.epgView.right - self.epgView.left) - 2,
                 self.epgView.cellHeight - 2,
-                noProgramsMessage,
+                no_programs_label(channel, noProgramsMessage),
                 focusedColor=focusColor,
                 textColor=noFocusColor,
                 noFocusTexture=noFocusTexture,
@@ -4080,7 +4089,7 @@ class TVGuide(xbmcgui.WindowXML):
                 self.quickEpgView.top + self.quickEpgView.cellHeight * idx,
                 (self.quickEpgView.right - self.quickEpgView.left) - 2,
                 self.quickEpgView.cellHeight - 2,
-                noProgramsMessage,
+                no_programs_label(channel, noProgramsMessage),
                 focusedColor=focusColor,
                 textColor=noFocusColor,
                 noFocusTexture=noFocusTexture,

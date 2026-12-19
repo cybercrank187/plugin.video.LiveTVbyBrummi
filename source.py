@@ -59,7 +59,8 @@ from sdAPI import SdAPI
 from utils import *
 
 SETTINGS_TO_CHECK = ['source', 'xmltv.type', 'xmltv.file', 'xmltv.url', 'xmltv.logo.folder', 'logos.source', 'logos.folder', 'logos.url', 'source.source', 'yo.countries' , 'tvguide.co.uk.systemid',
-                     'epg.builtin', 'epg.builtin.region', 'vavoo.enabled', 'vavoo.only', 'livetv.signature']
+                     'epg.builtin', 'epg.builtin.region', 'vavoo.enabled', 'vavoo.only', 'livetv.signature',
+                     'epg.freetv', 'logos.online', 'channel.sort.mode', 'channel.sort.custom']
 
 def diag(x):
     xbmc.log('EPGDIAG %s' % x, xbmc.LOGINFO)
@@ -920,7 +921,13 @@ class Database(object):
         c = self.conn.cursor()
         channelList = list()
         if onlyVisible:
-            c.execute('SELECT * FROM channels WHERE source=? AND visible=? ORDER BY weight', [self.source.KEY, 1])
+            if self.source.KEY == 'xmltv' and ADDON.getSetting('channel.hide.noepg') != 'false':
+                # Sender ohne Programmdaten ausblenden (der Catchup-Eintrag hat nie welche)
+                c.execute('SELECT * FROM channels WHERE source=? AND visible=? AND (id=? OR EXISTS '
+                          '(SELECT 1 FROM programs p WHERE p.source=channels.source AND p.channel=channels.id)) ORDER BY weight',
+                          [self.source.KEY, 1, 'catchup'])
+            else:
+                c.execute('SELECT * FROM channels WHERE source=? AND visible=? ORDER BY weight', [self.source.KEY, 1])
         else:
             c.execute('SELECT * FROM channels WHERE source=? ORDER BY weight', [self.source.KEY])
         for row in c:
@@ -2153,14 +2160,14 @@ class XMLTVSource(Source):
         return [self.xmltvFile, self.xmltv2File, self.xmltv3File, self.liveTvFile]
 
     def _applyLiveTvPlus(self, addon, force):
-        """Erzeugt livetv_epg.xml mit Vavoo-Sendern (inkl. Stream) und Free-EPG.
+        """Erzeugt livetv_epg.xml (Grundeinstellung): Vavoo-/Free-TV-Sender mit Stream,
+        Free-EPG und Joyn-EPG.
 
-        Sender, die bereits in den eigenen XMLTV-Quellen vorhanden sind, werden
-        nicht doppelt angelegt; deren Vavoo-Streams stehen ueber vavoo.ini unter
-        "Stream waehlen" zur Verfuegung.
+        Eigene XMLTV-Quellen (xmltv 1-3) haben darauf keinen Einfluss: sie werden
+        nach der Grundeinstellung importiert und ergaenzen sie nur um Sender, die
+        dort noch fehlen (siehe getDataFromExternal).
         """
         import vavoo
-        legacyFiles = [f for f in self._xmltvFiles()[:3] if f and os.path.exists(f)]
         freeFiles = []
         if addon.getSetting('epg.builtin') != 'false':
             try:
@@ -2171,23 +2178,31 @@ class XMLTVSource(Source):
                 freeFiles.append(self.updateLocalFile('epg_free_%s.xml' % region, vavoo.FREE_EPG_URLS[region], addon, force=force))
         freeFiles = [f for f in freeFiles if f and os.path.exists(f) and os.path.getsize(f) > 0]
 
+        # Joyn-EPG: Programmdaten der Free-TV-Sender (JSON-API von Joyn, als XMLTV abgelegt);
+        # ergaenzt das Free-EPG um Sender, die dort fehlen
+        try:
+            freeFiles.extend(vavoo.joyn_epg_files(vavoo.freetv_epg_regions(), force=force))
+        except Exception as e:
+            xbmc.log('[script.tvguide.fullscreen] Joyn-EPG nicht ladbar: %s' % e, xbmc.LOGWARNING)
+
         channels = vavoo.get_channels() if addon.getSetting('vavoo.enabled') != 'false' else []
-        # Ohne Vavoo-Sender wird das Free-EPG nur genutzt, wenn keine eigene Quelle eingerichtet ist
-        if not channels and (legacyFiles or not freeFiles):
+        if not channels and not freeFiles:
             return False
 
         combined = vavoo.COMBINED_EPG
         _, cacheTime = vavoo.cached_channels()
-        sources = freeFiles + legacyFiles
-        rebuild = force or self.needReset or not os.path.exists(combined) or not addon.getSetting('livetv.signature')
+        # Optionen, die den Inhalt der Datei bestimmen, aber nicht an den Quelldateien ablesbar sind
+        options = '|'.join([vavoo.sort_mode(), addon.getSetting('channel.sort.custom'), ';'.join(freeFiles)])
+        rebuild = (force or self.needReset or not os.path.exists(combined) or not addon.getSetting('livetv.signature')
+                   or addon.getSetting('livetv.options') != options)
         if not rebuild:
             combinedTime = os.path.getmtime(combined)
-            rebuild = any(os.path.getmtime(f) > combinedTime for f in sources) or cacheTime > combinedTime
+            rebuild = any(os.path.getmtime(f) > combinedTime for f in freeFiles) or cacheTime > combinedTime
         if rebuild:
             try:
-                signature = vavoo.build_combined_epg(freeFiles, channels, addon.getSetting('vavoo.only') != 'false',
-                                                     legacyFiles)
+                signature = vavoo.build_combined_epg(freeFiles, channels, addon.getSetting('vavoo.only') != 'false')
                 addon.setSetting('livetv.signature', signature)
+                addon.setSetting('livetv.options', options)
                 self.needReset = True
             except Exception as e:
                 xbmc.log('[script.tvguide.fullscreen] Kombiniertes EPG nicht erstellt: %s' % e, xbmc.LOGERROR)
@@ -2209,20 +2224,41 @@ class XMLTVSource(Source):
         return path
 
     def getDataFromExternal(self, date, ch_list, progress_callback=None):
-        sources = [(self.xmltvFile, ADDON.getSetting('xmltv.offset'))]
+        # Grundeinstellung (Live TV+) zuerst; eigene XMLTV-Quellen danach und nur
+        # mit Sendern, deren ID die Grundeinstellung nicht schon enthaelt. So bleiben
+        # Senderliste, Streams, Reihenfolge und Programm der Basis unveraendert und
+        # eine eigene XML erweitert sie lediglich.
+        sources = [(self.liveTvFile, '0'), (self.xmltvFile, ADDON.getSetting('xmltv.offset'))]
         if ADDON.getSetting('xmltv2.enabled') == 'true':
             sources.append((self.xmltv2File, ADDON.getSetting('xmltv2.offset')))
         if ADDON.getSetting('xmltv3.enabled') == 'true':
             sources.append((self.xmltv3File, ADDON.getSetting('xmltv3.offset')))
-        sources.append((self.liveTvFile, '0'))
         sources = [(f, int(o or 0)) for f, o in sources if f and xbmcvfs.exists(f)]
         if not sources:
             raise SourceNotConfiguredException()
+        baseIds = set()
         for xmltvFile, time_offset in sources:
             data = self.getDataFromExternal2(xmltvFile, date, ch_list, progress_callback, time_offset)
-            if data:
-                for v in data:
-                    yield v
+            if not data:
+                continue
+            isBase = xmltvFile == self.liveTvFile
+            skipped = 0
+            for v in data:
+                if isinstance(v, Channel):
+                    cid = v.id
+                elif isinstance(v, Program):
+                    cid = v.channel.id if isinstance(v.channel, Channel) else v.channel
+                else:
+                    cid = None
+                if isBase:
+                    if isinstance(v, Channel):
+                        baseIds.add(cid)
+                elif cid in baseIds:
+                    skipped += 1
+                    continue
+                yield v
+            if skipped:
+                diag('%s: %d Eintraege uebersprungen (Sender bereits in der Grundeinstellung)' % (os.path.basename(xmltvFile), skipped))
 
     def getDataFromExternal2(self, xmltvFile, date, ch_list, progress_callback=None, time_offset=None):
         if xbmcvfs.exists(xmltvFile):
@@ -2319,6 +2355,12 @@ class XMLTVSource(Source):
         logos_keep = ADDON.getSetting('logos.keep')
         no_description = strings(NO_DESCRIPTION)
         date_cache = {}
+        try:
+            import online_logos
+            use_online_logos = online_logos.enabled() and online_logos.ensure_index()
+        except Exception as e:
+            xbmc.log('[script.tvguide.fullscreen] Online-Logos nicht verfuegbar: %s' % e, xbmc.LOGWARNING)
+            use_online_logos = False
 
         def parse_date(value):
             if value not in date_cache:
@@ -2450,6 +2492,9 @@ class XMLTVSource(Source):
                                     if logox.startswith(t):
                                         logo = os.path.join(logoFolder, l + '.png')
                                         break
+
+                    if not logo and use_online_logos:
+                        logo = online_logos.lookup(title)
 
                     if use_thelogodb or (not logo and thelogodb == "1"):
                         if logos_keep == 'false':

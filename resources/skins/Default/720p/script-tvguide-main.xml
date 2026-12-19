@@ -739,7 +739,7 @@
                     <posy>0</posy>
                     <width>176</width>
                     <height>40</height>
-                    <textcolor>blue</textcolor>
+                    <textcolor>white</textcolor>
                     <shadowcolor></shadowcolor>
                     <font>font13</font>
                     <align>center</align>
@@ -752,7 +752,7 @@
                     <posy>40</posy>
                     <width>176</width>
                     <height>40</height>
-                    <textcolor>blue</textcolor>
+                    <textcolor>white</textcolor>
                     <shadowcolor></shadowcolor>
                     <font>font13</font>
                     <align>center</align>
@@ -765,7 +765,7 @@
                     <posy>80</posy>
                     <width>176</width>
                     <height>40</height>
-                    <textcolor>blue</textcolor>
+                    <textcolor>white</textcolor>
                     <shadowcolor></shadowcolor>
                     <font>font13</font>
                     <align>center</align>
@@ -778,7 +778,7 @@
                     <posy>120</posy>
                     <width>176</width>
                     <height>40</height>
-                    <textcolor>blue</textcolor>
+                    <textcolor>white</textcolor>
                     <shadowcolor></shadowcolor>
                     <font>font13</font>
                     <align>center</align>
@@ -791,7 +791,7 @@
                     <posy>160</posy>
                     <width>176</width>
                     <height>40</height>
-                    <textcolor>blue</textcolor>
+                    <textcolor>white</textcolor>
                     <shadowcolor></shadowcolor>
                     <font>font13</font>
                     <align>center</align>
@@ -804,7 +804,7 @@
                     <posy>200</posy>
                     <width>176</width>
                     <height>40</height>
-                    <textcolor>blue</textcolor>
+                    <textcolor>white</textcolor>
                     <shadowcolor></shadowcolor>
                     <font>font13</font>
                     <align>center</align>
@@ -817,7 +817,7 @@
                     <posy>240</posy>
                     <width>176</width>
                     <height>40</height>
-                    <textcolor>blue</textcolor>
+                    <textcolor>white</textcolor>
                     <shadowcolor></shadowcolor>
                     <font>font13</font>
                     <align>center</align>
@@ -830,7 +830,7 @@
                     <posy>280</posy>
                     <width>176</width>
                     <height>40</height>
-                    <textcolor>blue</textcolor>
+                    <textcolor>white</textcolor>
                     <shadowcolor></shadowcolor>
                     <font>font13</font>
                     <align>center</align>
@@ -843,7 +843,7 @@
                     <posy>320</posy>
                     <width>176</width>
                     <height>40</height>
-                    <textcolor>blue</textcolor>
+                    <textcolor>white</textcolor>
                     <shadowcolor></shadowcolor>
                     <font>font13</font>
                     <align>center</align>
@@ -856,7 +856,7 @@
                     <posy>360</posy>
                     <width>176</width>
                     <height>40</height>
-                    <textcolor>blue</textcolor>
+                    <textcolor>white</textcolor>
                     <shadowcolor></shadowcolor>
                     <font>font13</font>
                     <align>center</align>
@@ -870,7 +870,7 @@
                     <posy>400</posy>
                     <width>176</width>
                     <height>40</height>
-                    <textcolor>blue</textcolor>
+                    <textcolor>white</textcolor>
                     <shadowcolor></shadowcolor>
                     <font>font13</font>
                     <align>center</align>
@@ -884,7 +884,7 @@
                     <posy>440</posy>
                     <width>176</width>
                     <height>40</height>
-                    <textcolor>blue</textcolor>
+                    <textcolor>white</textcolor>
                     <shadowcolor></shadowcolor>
                     <font>font13</font>
                     <align>center</align>
@@ -897,7 +897,7 @@
                     <posy>480</posy>
                     <width>176</width>
                     <height>40</height>
-                    <textcolor>blue</textcolor>
+                    <textcolor>white</textcolor>
                     <shadowcolor></shadowcolor>
                     <font>font13</font>
                     <align>center</align>
@@ -910,7 +910,7 @@
                     <posy>520</posy>
                     <width>176</width>
                     <height>40</height>
-                    <textcolor>blue</textcolor>
+                    <textcolor>white</textcolor>
                     <shadowcolor></shadowcolor>
                     <font>font13</font>
                     <align>center</align>
@@ -923,7 +923,7 @@
                     <posy>560</posy>
                     <width>176</width>
                     <height>40</height>
-                    <textcolor>blue</textcolor>
+                    <textcolor>white</textcolor>
                     <shadowcolor></shadowcolor>
                     <font>font13</font>
                     <align>center</align>
@@ -936,7 +936,7 @@
                     <posy>600</posy>
                     <width>176</width>
                     <height>40</height>
-                    <textcolor>blue</textcolor>
+                    <textcolor>white</textcolor>
                     <shadowcolor></shadowcolor>
                     <font>font13</font>
                     <align>center</align>
@@ -2001,12 +2001,12 @@
                     <visible>false</visible>
                 </control>
                 <control type="button" id="4303">
-                    <description>navigate up</description>
-                    <posx>630</posx>
+                    <description>navigate up (page up)</description>
+                    <posx>230</posx>
                     <posy>20r</posy>
                     <width>90</width>
                     <height>20</height>
-                    <label>up</label>
+                    <label>auf</label>
                     <font>font13</font>
                     <aligny>center</aligny>
                     <align>center</align>
@@ -2014,15 +2014,15 @@
                     <focusedcolor>FFFFFFFF</focusedcolor>
                     <texturefocus>tvg-button-focus.png</texturefocus>
                     <texturenofocus>tvg-button-nofocus.png</texturenofocus>
-                    <visible>false</visible>
+                    <visible>true</visible>
                 </control>
                 <control type="button" id="4304">
-                    <description>navigate down</description>
-                    <posx>730</posx>
+                    <description>navigate down (page down)</description>
+                    <posx>330</posx>
                     <posy>20r</posy>
                     <width>90</width>
                     <height>20</height>
-                    <label>down</label>
+                    <label>ab</label>
                     <font>font13</font>
                     <aligny>center</aligny>
                     <align>center</align>
@@ -2030,7 +2030,7 @@
                     <focusedcolor>FFFFFFFF</focusedcolor>
                     <texturefocus>tvg-button-focus.png</texturefocus>
                     <texturenofocus>tvg-button-nofocus.png</texturenofocus>
-                    <visible>false</visible>
+                    <visible>true</visible>
                 </control>
                 <control type="button" id="4305">
                     <description>navigate right</description>

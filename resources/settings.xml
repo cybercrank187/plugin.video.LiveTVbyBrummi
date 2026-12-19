@@ -12,7 +12,15 @@
         <setting type="lsep" label="EPG (Programmzeitschrift)"/>
         <setting id="epg.builtin" label="Integriertes Free-EPG nutzen (epgshare01)" type="bool" default="true" />
         <setting id="epg.builtin.region" label="Free-EPG Region" type="enum" values="Deutschland|Deutschland + Oesterreich + Schweiz" default="0" visible="eq(-1,true)" />
-        <setting type="lsep" label="Eigenes EPG: Kategorie 'XMLTV' (Datei oder URL, bis zu 3 Quellen) - wird zusaetzlich geladen"/>
+        <setting id="epg.freetv" label="Joyn-EPG zusaetzlich nutzen (Programm fuer Free-TV- und Vavoo-Sender)" type="bool" default="true" />
+        <setting type="lsep" label="Eigenes EPG: Kategorie 'XMLTV' (Datei oder URL, bis zu 3 Quellen) - erweitert die Grundeinstellung nur um neue Sender"/>
+        <setting type="lsep" label="Senderliste"/>
+        <setting id="channel.hide.noepg" label="Sender ohne EPG-Daten ausblenden" type="bool" default="true" />
+        <setting id="channel.sort.mode" label="Sortierung der Sender" type="enum" values="Deutsche Senderreihenfolge (Das Erste, ZDF, RTL, Sat.1, ...)|Alphabetisch|Reihenfolge der Quelle" default="0" />
+        <setting id="channel.sort.custom" label="Eigene Sender zuerst (Komma-getrennt, z.B. Das Erste, ZDF, ORF 1)" type="text" default="" visible="eq(-1,0)" />
+        <setting id="logos.online" label="Fehlende Senderlogos online laden" type="enum" values="Aus|tv-logos (GitHub)|tv-logos + iptv-org" default="2" />
+        <setting label="Logo-Index jetzt aktualisieren" type="action" action="RunScript($CWD/online_logos.py)" visible="!eq(-1,0)" />
+        <setting id="livetv.options" type="text" default="" visible="false" label="" />
         <setting type="lsep" label="Vavoo (installierte Addons als TV-Quelle)"/>
         <setting id="vavoo.enabled" label="Vavoo-Addons automatisch erkennen und als Senderquelle nutzen" type="bool" default="true" />
         <setting id="vavoo.only" label="Nur Sender mit Vavoo-Stream anzeigen" type="bool" default="true" visible="eq(-1,true)" />
@@ -192,7 +200,7 @@
         <setting type="sep"/>
         <setting id="addon.match" label="Channel Matching" type="enum" default="2" values="Exact|Containing|Everything"/>
         <setting type="sep"/>
-        <setting id="no.programs.message" label="No Programs Message" type="text" default="-"/>
+        <setting id="no.programs.message" label="No Programs Message (shown after the channel name)" type="text" default=""/>
         <setting type="sep"/>
         <setting id="menu.addon" label="Show Addon in Context Menu" type="bool" default="false"/>
         <setting id="epg.box.spacing" label="Epg Program Title Box Spacing" type="labelenum" default="2" values="2|3|4|5|6|7|8|9|10"/>

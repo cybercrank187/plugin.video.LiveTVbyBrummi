@@ -83,13 +83,59 @@ BACKGROUND_TIME_BUDGET = 600
 
 ALIASES = {
     'ard': 'daserste', 'erstes': 'daserste', 'daserstes': 'daserste', 'arddaserste': 'daserste',
-    'pro7': 'prosieben', 'pro7maxx': 'prosiebenmaxx', 'prosiebenmax': 'prosiebenmaxx',
-    'kabel1': 'kabeleins', 'kabel1doku': 'kabeleinsdoku', 'rtl2': 'rtlzwei',
-    'nitro': 'rtlnitro', 'sat1gold': 'sat1gold', 'ntv': 'ntv', 'n24': 'welt',
+    'ersteshd': 'daserste', 'daserstehd': 'daserste',
+    'pro7': 'prosieben', 'pro7maxx': 'prosiebenmaxx', 'prosiebenmax': 'prosiebenmaxx', 'pro7fun': 'prosiebenfun',
+    'kabel1': 'kabeleins', 'kabel1doku': 'kabeleinsdoku', 'rtl2': 'rtlzwei', 'rtlii': 'rtlzwei', 'rtl2hd': 'rtlzwei',
+    'rtltelevision': 'rtl', 'rtlplus': 'rtlup', 'nitro': 'rtlnitro', 'sat1gold': 'sat1gold', 'ntv': 'ntv', 'n24': 'welt',
     'n24doku': 'n24doku', 'super rtl': 'superrtl', 'toggo': 'superrtl',
     'zdfinfo': 'zdfinfo', 'tlc': 'tlc', 'eurosport': 'eurosport1', 'sport1': 'sport1',
-    'orf1': 'orf1', 'orf2': 'orf2', 'srf1': 'srf1', 'srfzwei': 'srf2',
+    'orf1': 'orf1', 'orf2': 'orf2', 'orfeins': 'orf1', 'orfzwei': 'orf2', 'orf3': 'orfiii', 'orfdrei': 'orfiii',
+    'srf1': 'srf1', 'srfzwei': 'srf2', 'puls4': 'puls4', 'servustv': 'servustv',
 }
+
+# Deutsche Standard-Senderreihenfolge: (Regex auf den normalisierten Namen, Rang).
+# Nicht gelistete Sender folgen alphabetisch; Sky-Sender bilden davor einen eigenen Block.
+GERMAN_ORDER = [
+    r'^daserste$', r'^zdf$', r'^rtl$', r'^sat1$', r'^prosieben$', r'^vox$', r'^kabeleins$', r'^rtlzwei$',
+    r'^orf1$', r'^orf2$',
+    # Dritte Programme
+    r'^wdr', r'^ndr', r'^br(fernsehen)?$', r'^swr', r'^mdr', r'^hr(fernsehen)?$', r'^rbb', r'^sr(fernsehen)?$',
+    r'^radiobremen',
+    r'^3sat$', r'^arte$', r'^phoenix$', r'^zdfneo$', r'^zdfinfo$', r'^one$', r'^tagesschau24$', r'^ardalpha$', r'^kika$',
+    r'^superrtl$', r'^rtlnitro$', r'^rtlup$', r'^voxup$', r'^sat1gold$', r'^sat1emotions$', r'^prosiebenmaxx$',
+    r'^prosiebenfun$', r'^sixx$', r'^tele5$', r'^dmax$', r'^tlc$', r'^kabeleinsdoku$', r'^n24doku$',
+    r'^ntv$', r'^welt$', r'^tagesschau$', r'^sport1$', r'^eurosport1$', r'^eurosport2$',
+    r'^disneychannel$', r'^nick(elodeon)?$', r'^comedycentral$', r'^mtv$', r'^deluxemusic$',
+    r'^servustv', r'^atv$', r'^atv2$', r'^puls4$', r'^puls24$', r'^orfiii$', r'^orfsportplus$',
+    r'^srf1$', r'^srf2$', r'^srfinfo$', r'^3plus$', r'^4plus$', r'^5plus$',
+]
+GERMAN_ORDER_RES = [re.compile(p) for p in GERMAN_ORDER]
+SKY_RANK = 10000
+REST_RANK = 20000
+SORT_GERMAN = '0'
+SORT_ALPHA = '1'
+SORT_SOURCE = '2'
+
+# Joyn-EPG: Free TV zeigt die Live-Sender von Joyn; deren Programmdaten kommen
+# als JSON ueber die GraphQL-API des Joyn-Webclients (anonymer Token, persisted Query)
+JOYN_AUTH_URL = 'https://auth.joyn.de/auth/anonymous'
+JOYN_GRAPHQL_URL = 'https://api.joyn.de/graphql'
+JOYN_API_KEY = '4f0fd9f18abbe3cf0e87fdb556bc39c8'
+JOYN_CLIENT_VERSION = '5.1592.3'
+JOYN_LIVE_QUERY = ('LiveChannelsAndEpg', 'b7703103ddd0516be6b49ed66186092a6c6f6d815ccc502a9f50800a8cc18dd2')
+JOYN_TENANTS = {
+    'DE': ('JOYN', 'https://www.joyn.de'),
+    'AT': ('JOYN_AT', 'https://www.joyn.at'),
+    'CH': ('JOYN_CH', 'https://www.joyn.ch'),
+}
+JOYN_USER_AGENT = ('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 '
+                   '(KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36')
+JOYN_SESSION_FILE = os.path.join(PROFILE, 'joyn_session.json')
+JOYN_EPG_FILE = os.path.join(PROFILE, 'epg_joyn_%s.xml')
+# Joyn liefert nur rund einen Tag Programm voraus; Datei daher deutlich oefter erneuern
+JOYN_REFRESH_HOURS = 6
+JOYN_EPG_HOURS = 36
+JOYN_TIMEOUT = 30
 
 
 def log(msg, level=xbmc.LOGINFO):
@@ -141,14 +187,213 @@ def clean_label(label):
 
 
 def normalize(name):
+    s = normalize_raw(name)
+    return ALIASES.get(s, s)
+
+
+def normalize_raw(name):
+    """Wie normalize(), aber ohne Aufloesung der Aliase (fuer Index-Aufbau)."""
     s = clean_label(name).lower()
     for a, b in (('ä', 'ae'), ('ö', 'oe'), ('ü', 'ue'), ('ß', 'ss'), ('+', ' plus ')):
         s = s.replace(a, b)
     s = re.sub(r'\.(de|at|ch|tv)\b', ' ', s)
     s = re.sub(r'\b(fhd|uhd|hd|sd|4k|hevc|h265|raw|backup|austria|schweiz|germany|deutschland|de|at|ch)\b', ' ', s)
     s = re.sub(r'[^a-z0-9]', '', s)
-    s = re.sub(r'^skysport(bundesliga)', r'sky\1', s)
-    return ALIASES.get(s, s)
+    return re.sub(r'^skysport(bundesliga)', r'sky\1', s)
+
+
+def _natural(text):
+    """Sortierschluessel, der Zahlen numerisch vergleicht (Sky Sport 2 vor Sky Sport 10)."""
+    return [int(part) if part.isdigit() else part for part in re.split(r'(\d+)', text.lower())]
+
+
+def _custom_order():
+    """Vom Nutzer vorgegebene Sender (Komma-getrennt), die vor allen anderen stehen."""
+    names = [n.strip() for n in ADDON.getSetting('channel.sort.custom').replace(';', ',').split(',') if n.strip()]
+    return [normalize(n) for n in names if normalize(n)]
+
+
+def channel_rank(name, custom=None):
+    key = normalize(name)
+    if key.endswith('hd') and len(key) > 2:
+        key = ALIASES.get(key[:-2], key[:-2])
+    if custom:
+        for i, c in enumerate(custom):
+            if key == c:
+                return i
+    if key.startswith('sky'):
+        return SKY_RANK
+    for i, pattern in enumerate(GERMAN_ORDER_RES):
+        if pattern.search(key):
+            return len(custom or ()) + i
+    return REST_RANK
+
+
+def sort_mode():
+    return ADDON.getSetting('channel.sort.mode') or SORT_GERMAN
+
+
+def sort_channels(items, name_of=lambda item: item, mode=None):
+    """Sortiert Sender nach Einstellung: deutsche Reihenfolge, alphabetisch oder wie geliefert."""
+    mode = sort_mode() if mode is None else mode
+    if mode == SORT_SOURCE:
+        return list(items)
+    if mode == SORT_ALPHA:
+        return sorted(items, key=lambda item: _natural(clean_label(name_of(item))))
+    custom = _custom_order()
+    return sorted(items, key=lambda item: (channel_rank(name_of(item), custom), _natural(clean_label(name_of(item)))))
+
+
+# ---------------------------------------------------------------- Joyn-EPG
+
+def _joyn_headers(region):
+    tenant, site = JOYN_TENANTS[region]
+    return {'User-Agent': JOYN_USER_AGENT, 'Accept': 'application/json',
+            'Origin': site, 'Referer': site + '/',
+            'joyn-platform': 'web', 'joyn-country': region,
+            'joyn-distribution-tenant': tenant, 'joyn-client-version': JOYN_CLIENT_VERSION}
+
+
+def _joyn_token(region, renew=False):
+    """Anonymer Bearer-Token je Region; wird mit Geraete-ID im Profil zwischengespeichert."""
+    import requests
+    import uuid
+    sessions = _read_json(JOYN_SESSION_FILE, {})
+    entry = sessions.get(region) or {}
+    if not renew and entry.get('token') and entry.get('expires', 0) > time.time() + 600:
+        return entry['token']
+    device = entry.get('device') or str(uuid.uuid4())
+    response = requests.post(JOYN_AUTH_URL, headers=_joyn_headers(region), timeout=JOYN_TIMEOUT,
+                             json={'client_id': device, 'client_name': 'web', 'anon_device_id': device})
+    if response.status_code != 200:
+        raise ValueError('Joyn-Anmeldung fehlgeschlagen (HTTP %d)' % response.status_code)
+    token = response.json()
+    if not token.get('access_token'):
+        raise ValueError('Joyn-Anmeldung ohne Token')
+    sessions[region] = {'device': device, 'token': token['access_token'],
+                        'expires': time.time() + int(token.get('expires_in') or 86400)}
+    _write_json(JOYN_SESSION_FILE, sessions)
+    return token['access_token']
+
+
+def _joyn_live_streams(region, hours=JOYN_EPG_HOURS, retry=True):
+    """Alle Live-Streams einer Region mit ihren Sendungen (ab einer Stunde zurueck)."""
+    import requests
+    operation, digest = JOYN_LIVE_QUERY
+    now = int(time.time())
+    params = {'operationName': operation, 'enable_user_location': 'true', 'watch_assistant_variant': 'true',
+              'variables': json.dumps({'liveStreamGroupFilter': 'DEFAULT', 'first': 5000, 'offset': 0,
+                                       'livestreamTypes': ['EVENT', 'LINEAR', 'ON_DEMAND'],
+                                       'from': now - 3600, 'to': now + hours * 3600}, separators=(',', ':')),
+              'extensions': json.dumps({'persistedQuery': {'version': 1, 'sha256Hash': digest}},
+                                       separators=(',', ':'))}
+    headers = _joyn_headers(region)
+    headers.update({'x-api-key': JOYN_API_KEY, 'joyn-user-state': 'code=A_A',
+                    'Authorization': 'Bearer ' + _joyn_token(region)})
+    response = requests.get(JOYN_GRAPHQL_URL, params=params, headers=headers, timeout=JOYN_TIMEOUT)
+    if response.status_code == 401 and retry:
+        _joyn_token(region, renew=True)
+        return _joyn_live_streams(region, hours, retry=False)
+    if response.status_code != 200:
+        raise ValueError('Joyn-EPG-Abfrage fehlgeschlagen (HTTP %d)' % response.status_code)
+    data = response.json().get('data') or {}
+    streams = data.get('liveStreams')
+    if not isinstance(streams, list):
+        raise ValueError('Joyn-EPG-Abfrage ohne Daten')
+    return streams
+
+
+def _xmltv_time(epoch):
+    return time.strftime('%Y%m%d%H%M%S +0000', time.gmtime(epoch))
+
+
+def _joyn_programme_xml(cid, event):
+    program = event.get('program') or {}
+    start, stop = event.get('startDate'), event.get('endDate')
+    if not isinstance(start, int) or not isinstance(stop, int) or stop <= start:
+        return ''
+    title = (program.get('title') or '').strip()
+    if not title:
+        return ''
+    series = (program.get('series') or {}).get('title') or ''
+    parts = ['<programme start=%s stop=%s channel=%s>' % (quoteattr(_xmltv_time(start)), quoteattr(_xmltv_time(stop)),
+                                                         quoteattr(cid))]
+    if series and series != title:
+        # Episode: Serientitel als Titel, Episodentitel als Untertitel
+        parts.append('<title lang="de">%s</title><sub-title lang="de">%s</sub-title>' % (escape(series), escape(title)))
+    else:
+        parts.append('<title lang="de">%s</title>' % escape(title))
+    for genre in program.get('genres') or []:
+        name = (genre or {}).get('name')
+        if name:
+            parts.append('<category lang="de">%s</category>' % escape(name))
+    parts.append('</programme>\n')
+    return ''.join(parts)
+
+
+def _write_joyn_xmltv(path, streams):
+    """Schreibt Joyn-Live-Sender und -Sendungen als XMLTV; gibt (Sender, Sendungen) zurueck."""
+    channels = []
+    seen = set()
+    for stream in streams:
+        sid = stream.get('id')
+        if not sid or sid in seen or stream.get('type') not in ('LINEAR', 'ON_DEMAND'):
+            continue
+        seen.add(sid)
+        channels.append((sid, 'joyn.%s' % sid, clean_label(stream.get('title') or sid),
+                         (stream.get('logo') or {}).get('url') or '', stream.get('epgEvents') or []))
+    _ensure_profile()
+    tmp = path + '.tmp'
+    count = 0
+    with open(tmp, 'w', encoding='utf-8') as out:
+        out.write('<?xml version="1.0" encoding="UTF-8"?>\n<tv generator-info-name="Live TV+ (Joyn)">\n')
+        for _, cid, name, logo, _ in channels:
+            out.write(_channel_xml(cid, name, logo, ''))
+        for _, cid, _, _, events in channels:
+            for event in sorted(events, key=lambda e: e.get('startDate') or 0):
+                xml = _joyn_programme_xml(cid, event)
+                if xml:
+                    out.write(xml)
+                    count += 1
+        out.write('</tv>\n')
+    os.replace(tmp, path)
+    return len(channels), count
+
+
+def joyn_epg_files(regions, force=False):
+    """XMLTV-Dateien mit dem Joyn-EPG je Region (Datenquelle der Free-TV-Sender).
+
+    Die Dateien werden alle JOYN_REFRESH_HOURS neu geladen; schlaegt das fehl,
+    bleibt die letzte Kopie in Gebrauch. Gibt die Liste der vorhandenen Dateien zurueck.
+    """
+    files = []
+    for region in regions:
+        if region not in JOYN_TENANTS:
+            continue
+        path = JOYN_EPG_FILE % region
+        fresh = os.path.exists(path) and time.time() - os.path.getmtime(path) < JOYN_REFRESH_HOURS * 3600
+        if force or not fresh:
+            try:
+                channels, programmes = _write_joyn_xmltv(path, _joyn_live_streams(region))
+                log('Joyn-EPG %s: %d Sender, %d Sendungen' % (region, channels, programmes))
+            except Exception as e:
+                log('Joyn-EPG %s nicht ladbar: %s' % (region, e), xbmc.LOGWARNING)
+        if os.path.exists(path) and os.path.getsize(path) > 0:
+            files.append(path)
+    return files
+
+
+def freetv_epg_regions():
+    """Regionen, fuer die das Joyn-EPG geladen wird (wie das Free-EPG).
+
+    Unabhaengig von Free TV: das Joyn-EPG fuellt auch fuer Vavoo-Sender Luecken.
+    """
+    if ADDON.getSetting('epg.freetv') == 'false':
+        return []
+    try:
+        return FREE_EPG_REGIONS[int(ADDON.getSetting('epg.builtin.region') or 0)]
+    except (ValueError, IndexError):
+        return FREE_EPG_REGIONS[0]
 
 
 # ---------------------------------------------------------------- Erkennung
@@ -649,24 +894,21 @@ def _read_epg_channels(paths):
     return entries
 
 
-def build_combined_epg(epg_files, channels, vavoo_only=True, existing_files=()):
-    """Erzeugt die Zusatzquelle livetv_epg.xml.
+def build_combined_epg(epg_files, channels, vavoo_only=True):
+    """Erzeugt die Zusatzquelle livetv_epg.xml (Grundeinstellung).
 
-    - channels: Vavoo-Sender, werden per Namen dem Free-EPG zugeordnet und mit
-      <stream> (plugin://-URL des Vavoo-Addons) eingetragen
-    - vavoo_only=False: zusaetzlich alle Free-EPG-Sender ohne Stream auflisten
-    - existing_files: eigene/online gepflegte XMLTV-Quellen; deren Sender werden
-      nicht doppelt angelegt (Vavoo-Streams dazu gibt es ueber vavoo.ini)
+    - channels: Vavoo-/Free-TV-Sender, werden per Namen dem Free-/Joyn-EPG zugeordnet
+      und mit <stream> (plugin://-URL) eingetragen
+    - vavoo_only=False: zusaetzlich alle EPG-Sender ohne Stream auflisten
+    Eigene XMLTV-Quellen spielen hier keine Rolle; sie erweitern die Datei erst beim
+    Import um Sender, die hier fehlen.
     Gibt eine Signatur der Senderliste zurueck.
     """
-    existing = _read_epg_channels(existing_files)
-    existing_ids = set(e['id'] for e in existing)
-    existing_keys = set(k for e in existing for k in e['keys'])
-
     by_norm = {}
     epg_channels = []
     for entry in _read_epg_channels(epg_files):
-        if entry['id'] in existing_ids:
+        # Gleicher Sender in mehreren Quellen (z.B. Free-EPG und Joyn): die erste Quelle gewinnt
+        if any(key in by_norm for key in entry['keys']):
             continue
         epg_channels.append(entry)
         for key in entry['keys']:
@@ -677,8 +919,6 @@ def build_combined_epg(epg_files, channels, vavoo_only=True, existing_files=()):
     unmatched = []
     for ch in channels or []:
         key = normalize(ch['name'])
-        if key and key in existing_keys:
-            continue
         entry = by_norm.get(key) or (by_norm.get(key[:-2]) if key.endswith('hd') else None)
         if entry:
             streams_by_id.setdefault(entry['id'], (ch, entry))
@@ -704,8 +944,7 @@ def build_combined_epg(epg_files, channels, vavoo_only=True, existing_files=()):
         seen.add(key)
         cid = 'vavoo.%s' % (key or hashlib.md5(ch['url'].encode('utf-8')).hexdigest()[:10])
         out_channels.append((cid, ch['name'], ch['logo'], ch['url']))
-    if channels and vavoo_only:
-        out_channels.sort(key=lambda c: c[1].lower())
+    out_channels = sort_channels(out_channels, name_of=lambda c: c[1])
     used_ids = set(c[0] for c in out_channels)
 
     _ensure_profile()
@@ -786,6 +1025,27 @@ def show_report():
     vod = find_vod_addons()
     lines.append('')
     lines.append('[B]VOD-Addons[/B]: %s' % (', '.join('%s (%s)' % (n, a) for a, n in vod) or 'keins gefunden'))
+    if ADDON.getSetting('epg.freetv') != 'false':
+        lines.append('')
+        regions = freetv_epg_regions()
+        if not regions:
+            status = 'aus'
+        else:
+            status = []
+            for region in regions:
+                path = JOYN_EPG_FILE % region
+                if os.path.exists(path):
+                    status.append('%s (Stand %s)' % (region, time.strftime('%d.%m. %H:%M', time.localtime(os.path.getmtime(path)))))
+                else:
+                    status.append('%s (noch nicht geladen)' % region)
+            status = ', '.join(status)
+        lines.append('[B]Joyn-EPG[/B]: %s' % status)
+    try:
+        import online_logos
+        lines.append('')
+        lines.append('[B]Online-Logos[/B]: %d Sender im Index' % online_logos.index_size())
+    except Exception:
+        pass
     xbmcgui.Dialog().textviewer(HEADING, '\n'.join(lines))
 
 

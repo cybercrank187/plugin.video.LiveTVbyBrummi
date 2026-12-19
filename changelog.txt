@@ -1,3 +1,17 @@
+version 0.21.0 (vmod-scripts)
+- Joyn-EPG: Programmdaten der Joyn-Live-Sender direkt von der Joyn-API (anonym, Region wie Free-EPG,
+  Erneuerung alle 6 Stunden) ergaenzen das Free-EPG fuer Free-TV- und Vavoo-Sender
+- Fehlende Senderlogos werden online geholt (tv-logo/tv-logos auf GitHub, iptv-org), Index woechentlich
+- Auf/Ab-Buttons (seitenweise) in der unteren Leiste neben num/stop/now/next
+- Sender ohne EPG-Daten werden ausgeblendet (Einstellung "Senderliste", Standard an); werden sie angezeigt,
+  steht statt eines leeren Balkens der Sendername in der Zeile
+- Sendername in der linken Spalte (ohne Logo) weiss statt blau
+- Eigene XMLTV-Quellen ueberschreiben die Grundeinstellung nicht mehr: sie werden nach ihr importiert und
+  ergaenzen nur Sender, deren ID noch fehlt (vorher entfielen Basis-Sender mit gleicher ID/gleichem Namen)
+- Sortierung: deutsche Senderreihenfolge (Das Erste, ZDF, RTL, Sat.1, ProSieben, VOX, Kabel Eins, RTL Zwei,
+  ORF, Dritte, ... Sky-Block, Rest alphabetisch), alternativ alphabetisch oder Quellreihenfolge;
+  eigene Sender koennen per Einstellung an den Anfang gestellt werden
+
 version 0.0.393
 - ftp fix
 
