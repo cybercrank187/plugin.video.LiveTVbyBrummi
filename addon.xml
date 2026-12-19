@@ -15,8 +15,8 @@ provider-name="vmod-scripts">
     </extension>
     <extension point="xbmc.service" library="service.py" start="login"/>
     <extension point="xbmc.addon.metadata">
-        <summary lang="de">LiveTV+ by Brummy - TV Guide mit Vavoo-Quelle, Free-EPG und VOD</summary>
-        <description lang="de">LiveTV+ by Brummy von vmod-scripts. In Erinnerung an Brummy.[CR]Only for trusted Users of the VMod Board - Verteilung nicht erlaubt.[CR][CR]Erkennt installierte Vavoo-Addons automatisch als Senderquelle, integriertes Free-EPG (epgshare01), eigenes EPG per XMLTV, VOD ueber xStream/xStreamer.[CR]Basiert auf TV Guide Fullscreen von primaeval (GPLv2).[CR]Credits an Sarturn fuer die Portierung auf Python 3.</description>
+        <summary lang="de">LiveTV+ by Brummi - TV Guide mit Vavoo-Quelle, Free-EPG und VOD</summary>
+        <description lang="de">LiveTV+ by Brummi von vmod-scripts. In Erinnerung an Brummi.[CR]Only for trusted Users of the VMod Board - Verteilung nicht erlaubt.[CR][CR]Erkennt installierte Vavoo-Addons automatisch als Senderquelle, integriertes Free-EPG (epgshare01), eigenes EPG per XMLTV, VOD ueber xStream/xStreamer.[CR]Basiert auf TV Guide Fullscreen von primaeval (GPLv2).[CR]Credits an Sarturn fuer die Portierung auf Python 3.</description>
         <description lang="en">The most powerful TV Guide in the world. ;)Credit to Sarturn for the port to Python 3.[CR]Only for trusted Users of the VMod Board.</description>
         <disclaimer lang="de">Only for trusted Users of the VMod Board - Verteilung nicht erlaubt. Streams stammen ausschliesslich aus den installierten Addons des Nutzers.</disclaimer>
         <disclaimer lang="en">Based on the original TV Guide Fullscreen addon, Credit to all Builder</disclaimer>

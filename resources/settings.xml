@@ -6,7 +6,7 @@
         <setting id="help.invisiblebuttons" label="Enable help/question mark for invisible buttons" type="bool" default="false" />
     </category>
     <category label="Live TV+">
-        <setting type="lsep" label="[COLOR ffd4af37]Live TV+ by Brummy - vmod-scripts[/COLOR]"/>
+        <setting type="lsep" label="[COLOR ffd4af37]Live TV+ by Brummi - vmod-scripts[/COLOR]"/>
         <setting type="lsep" label="[COLOR ffc8102e]Only for trusted Users of the VMod Board - Verteilung nicht erlaubt[/COLOR]"/>
         <setting type="lsep" label="Credits an Sarturn fuer die Portierung auf Python 3"/>
         <setting type="lsep" label="EPG (Programmzeitschrift)"/>

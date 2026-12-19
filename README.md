@@ -1,4 +1,4 @@
-# LiveTV+ by Brummy
+# LiveTV+ by Brummi
 
 Mit installiertem und aktiviertem `plugin.video.liveTv` bietet die Senderauswahl
 passende Streams aus **Vavoo** und **Geil.to** an. LiveTV+ liest beide Kataloge
@@ -30,7 +30,7 @@ begrenzt.
 
 **Joyn-EPG:** LiveTV+ laedt die Programmdaten der Joyn-Live-Sender direkt von
 der Joyn-API (anonym, ohne Konto) fuer die Region des Free-EPG und legt sie als
-`epg_joyn_<Region>.xml` im Profil ab (Erneuerung alle 6 Stunden, Joyn liefert
+`epg_joyn_<Region>.xml` im Profil ab (Erneuerung im EPG-Intervall, hoechstens alle 24 h, zusammen mit dem Free-EPG; Joyn liefert
 rund einen Tag voraus). Free-TV-Sender (die Joyn-Sender) und Vavoo-Sender, die
 im Free-EPG fehlen, bekommen so Programmdaten; bei Sendern, die in beiden
 Quellen vorkommen, hat das Free-EPG Vorrang. Abschaltbar unter

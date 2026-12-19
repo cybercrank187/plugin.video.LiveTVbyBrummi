@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 #
-#  Live TV+ by Brummy (vmod-scripts) - Vavoo-Integration und EPG-Zusammenfuehrung
+#  Live TV+ by Brummi (vmod-scripts) - Vavoo-Integration und EPG-Zusammenfuehrung
 #
 #  Liest Live-Sender ueber Kodi-JSON-RPC oder direkt aus den Vavoo- und
 #  Geil.to-Katalogen des installierten liveTv-Addons. Dessen Bibliothek loest
@@ -132,8 +132,9 @@ JOYN_USER_AGENT = ('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36
                    '(KHTML, like Gecko) Chrome/154.0.0.0 Safari/537.36')
 JOYN_SESSION_FILE = os.path.join(PROFILE, 'joyn_session.json')
 JOYN_EPG_FILE = os.path.join(PROFILE, 'epg_joyn_%s.xml')
-# Joyn liefert nur rund einen Tag Programm voraus; Datei daher deutlich oefter erneuern
-JOYN_REFRESH_HOURS = 6
+# Joyn liefert rund 30 h Programm voraus; die Datei wird mit dem EPG-Intervall erneuert
+# (hoechstens alle 24 h), bevorzugt zusammen mit dem Free-EPG, damit nur ein DB-Import anfaellt
+JOYN_REFRESH_HOURS = 24
 JOYN_EPG_HOURS = 36
 JOYN_TIMEOUT = 30
 
@@ -360,18 +361,20 @@ def _write_joyn_xmltv(path, streams):
     return len(channels), count
 
 
-def joyn_epg_files(regions, force=False):
+def joyn_epg_files(regions, force=False, max_age_hours=JOYN_REFRESH_HOURS):
     """XMLTV-Dateien mit dem Joyn-EPG je Region (Datenquelle der Free-TV-Sender).
 
-    Die Dateien werden alle JOYN_REFRESH_HOURS neu geladen; schlaegt das fehl,
-    bleibt die letzte Kopie in Gebrauch. Gibt die Liste der vorhandenen Dateien zurueck.
+    Neu geladen wird bei force oder wenn die Datei aelter als max_age_hours ist;
+    schlaegt das fehl, bleibt die letzte Kopie in Gebrauch.
+    Gibt die Liste der vorhandenen Dateien zurueck.
     """
     files = []
+    max_age = min(max_age_hours, JOYN_REFRESH_HOURS) * 3600
     for region in regions:
         if region not in JOYN_TENANTS:
             continue
         path = JOYN_EPG_FILE % region
-        fresh = os.path.exists(path) and time.time() - os.path.getmtime(path) < JOYN_REFRESH_HOURS * 3600
+        fresh = os.path.exists(path) and time.time() - os.path.getmtime(path) < max_age
         if force or not fresh:
             try:
                 channels, programmes = _write_joyn_xmltv(path, _joyn_live_streams(region))

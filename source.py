@@ -2180,8 +2180,12 @@ class XMLTVSource(Source):
 
         # Joyn-EPG: Programmdaten der Free-TV-Sender (JSON-API von Joyn, als XMLTV abgelegt);
         # ergaenzt das Free-EPG um Sender, die dort fehlen
+        # Erneuert im EPG-Intervall (xmltv.interval) und immer dann mit, wenn ohnehin ein
+        # Import ansteht (needReset) - jede Dateiaenderung kostet sonst einen eigenen Vollimport
         try:
-            freeFiles.extend(vavoo.joyn_epg_files(vavoo.freetv_epg_regions(), force=force))
+            hours = {FileFetcher.INTERVAL_ALWAYS: 0, FileFetcher.INTERVAL_12: 12}.get(self.xmltvInterval, 24)
+            freeFiles.extend(vavoo.joyn_epg_files(vavoo.freetv_epg_regions(), force=force or self.needReset,
+                                                  max_age_hours=hours))
         except Exception as e:
             xbmc.log('[script.tvguide.fullscreen] Joyn-EPG nicht ladbar: %s' % e, xbmc.LOGWARNING)
 

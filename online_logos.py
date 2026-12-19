@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 #
-#  Live TV+ by Brummy (vmod-scripts) - Senderlogos aus Online-Quellen
+#  Live TV+ by Brummi (vmod-scripts) - Senderlogos aus Online-Quellen
 #
 #  Baut einen Index "normalisierter Sendername -> Logo-URL" aus
 #  tv-logo/tv-logos (GitHub) und iptv-org auf. Der Index wird im Profil
