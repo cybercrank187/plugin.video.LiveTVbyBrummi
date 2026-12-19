@@ -903,8 +903,8 @@ def build_combined_epg(epg_files, channels, vavoo_only=True):
     - channels: Vavoo-/Free-TV-Sender, werden per Namen dem Free-/Joyn-EPG zugeordnet
       und mit <stream> (plugin://-URL) eingetragen
     - vavoo_only=False: zusaetzlich alle EPG-Sender ohne Stream auflisten
-    Eigene XMLTV-Quellen spielen hier keine Rolle; sie erweitern die Datei erst beim
-    Import um Sender, die hier fehlen.
+    Eigene XMLTV-Quellen und M3U-Listen spielen hier keine Rolle; sie kommen erst beim
+    Import hinzu, ohne die hier erzeugten Sender zu veraendern.
     Gibt eine Signatur der Senderliste zurueck.
     """
     by_norm = {}

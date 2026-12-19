@@ -1,5 +1,7 @@
 # LiveTV+ by Brummi
 
+Eine Betriebsanleitung aller Funktionen steht in [BEDIENUNG.md](BEDIENUNG.md).
+
 Mit installiertem und aktiviertem `plugin.video.liveTv` bietet die Senderauswahl
 passende Streams aus **Vavoo** und **Geil.to** an. LiveTV+ liest beide Kataloge
 ueber die Bibliothek des Add-ons, ohne dessen Oberflaeche zu oeffnen. Die
@@ -14,12 +16,16 @@ loest den Stream auf; LiveTV+ bleibt fuer den Senderwechsel im Vordergrund.
 Standardtasten: Bild auf/ab zum Umschalten, Zurueck zur Senderliste.
 
 Unter **Live TV+ > Zusaetzliche M3U-Listen verwalten** koennen mehrere
-Playlists als Datei oder HTTP(S)-URL hinzugefuegt werden. Passende Eintraege
-erscheinen im gleichen Senderdialog als **M3U: Listenname**. Die Zuordnung
-nutzt zuerst `tvg-id`, sonst den Sendernamen. Diese Liste ersetzt weder
-Hauptstreams noch manuelle Alternativen oder die eingebauten Quellen und
-legt keine neuen EPG-Sender an. Die Listen lassen sich im selben Menue
-einzeln neu einlesen oder entfernen. HTTP(S)-Listen werden beim Kodi-Start
+Playlists als Datei oder HTTP(S)-URL hinzugefuegt werden. Eintraege, die zu
+einem vorhandenen Sender passen (zuerst `tvg-id`, sonst Sendername),
+erscheinen im gleichen Senderdialog als **M3U: Listenname** - sie ersetzen
+weder Hauptstreams noch manuelle Alternativen oder die eingebauten Quellen.
+Alle anderen Eintraege werden als eigene Sender (mit `tvg-logo`) in die
+Senderliste einsortiert und bleiben auch ohne EPG-Daten sichtbar; liefert
+eine eigene XMLTV-Quelle Programm fuer sie (gleiche ID oder gleicher Name),
+wird es zugeordnet. Die Listen lassen sich im selben Menue einzeln neu
+einlesen oder entfernen; geaenderte Sender werden beim naechsten Start der
+Senderliste uebernommen. HTTP(S)-Listen werden beim Kodi-Start
 und danach alle fuenf Minuten im Hintergrund geprueft, auch ohne geoeffnete
 Senderliste. Wenn der Anbieter HTTP-Cache-Header unterstuetzt, wird eine
 unveraenderte Liste nicht erneut uebertragen. Bei einem Fehler bleibt die
@@ -36,12 +42,15 @@ im Free-EPG fehlen, bekommen so Programmdaten; bei Sendern, die in beiden
 Quellen vorkommen, hat das Free-EPG Vorrang. Abschaltbar unter
 *Live TV+ > Joyn-EPG zusaetzlich nutzen*.
 
-**Eigene XMLTV-Quellen:** Unter *XMLTV* koennen bis zu drei eigene Dateien
-oder URLs eingetragen werden. Sie aendern nichts an der Grundeinstellung
-(Vavoo-/Free-TV-Sender, Free-EPG, Joyn-EPG, Reihenfolge): Die Grundeinstellung
-wird zuerst importiert, danach kommen aus der eigenen XML nur Sender hinzu,
-deren ID dort noch nicht vorhanden ist (inklusive ihrer Sendungen). Werden
-Sender ohne EPG-Daten angezeigt, steht in deren Zeile der Sendername.
+**Eigene XMLTV-Quellen:** Unter *Quelle* (XMLTV) und *Lab3* koennen bis zu
+drei eigene Dateien oder URLs eingetragen werden. Sie kommen komplett zur
+Grundeinstellung (Vavoo-/Free-TV-Sender, Free-EPG, Joyn-EPG) hinzu, ohne sie
+zu veraendern: Neue Sender werden mit allen Sendungen uebernommen und nach der
+eingestellten Sortierung einsortiert. Ein Sender, den es schon gibt (gleiche
+ID oder gleicher Name, z. B. "Das Erste HD" = "Das Erste"), behaelt Stream,
+Logo und Platz der Grundeinstellung; seine Sendungen aus der eigenen XML
+fuellen nur Zeiten, fuer die noch kein Programm vorliegt. Werden Sender ohne
+EPG-Daten angezeigt, steht in deren Zeile der Sendername.
 
 **Online-Logos:** Fehlende Senderlogos werden aus
 [tv-logo/tv-logos](https://github.com/tv-logo/tv-logos) und

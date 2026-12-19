@@ -1,3 +1,10 @@
+version 0.21.2 (vmod-scripts)
+- Eigene XMLTV-Quellen kommen komplett hinzu: neue Sender mit allen Sendungen, in die Sortierung eingereiht;
+  vorhandene Sender (gleiche ID oder gleicher Name) behalten Stream/Logo/Platz, eigene Sendungen fuellen nur Luecken
+- M3U-Listen: Eintraege ohne passenden Sender werden eigene Sender (mit tvg-logo, auch ohne EPG sichtbar);
+  passende Eintraege bleiben Zusatz-Streams. Geaenderte Listen loesen beim naechsten Start einen Import aus
+- Neue Datei BEDIENUNG.md: Betriebsanleitung aller Funktionen
+
 version 0.21.1 (vmod-scripts)
 - Neues Addon-Icon (ohne Kerze, Schleife und Rahmen)
 - Release-Zip heisst jetzt LiveTV+by_Brummi-<version>.zip (Addon-ID bleibt script.tvguide.fullscreen)

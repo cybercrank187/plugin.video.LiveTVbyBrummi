@@ -20,6 +20,8 @@ REFRESH_INTERVAL = 5 * 60
 HEADING = 'LiveTV+ - Zusatzquellen'
 EXTINF = re.compile(r'^#EXTINF:((?:"[^"]*"|[^",])*),(.*)$', re.I)
 TVG_ID = re.compile(r'\btvg-id="([^"]*)"', re.I)
+TVG_LOGO = re.compile(r'\btvg-logo="([^"]*)"', re.I)
+CHANNEL_ID_PREFIX = 'm3u.'
 MAX_PLAYLIST_BYTES = 16 * 1024 * 1024
 STREAM_SCHEMES = ('http', 'https', 'rtsp', 'rtmp', 'udp', 'rtp', 'plugin')
 
@@ -45,11 +47,13 @@ def _parse_playlist(data):
             pending = None
             if info and info[2].strip():
                 tvg_id = TVG_ID.search(info[1])
-                pending = (tvg_id[1].strip() if tvg_id else '', info[2].strip())
+                logo = TVG_LOGO.search(info[1])
+                pending = (tvg_id[1].strip() if tvg_id else '', info[2].strip(), logo[1].strip() if logo else '')
         elif line and not line.startswith('#') and pending:
             scheme, _, address = line.partition('://')
             if address and scheme.lower() in STREAM_SCHEMES:
-                entries.append([*pending, line])
+                tvg_id, name, logo = pending
+                entries.append([tvg_id, name, line, logo])
             pending = None
     if not entries:
         raise ValueError('Keine abspielbaren Sender in der M3U-Liste')
@@ -164,29 +168,69 @@ def _index_playlists(path, _modified, cache_path, _cache_modified):
         names = {}
         cached = online_cache.get(_playlist_revision(playlist))
         entries = cached['entries'] if cached else playlist['entries']
-        for tvg_id, name, url in entries:
+        # Aeltere Caches enthalten noch kein tvg-logo (drei Felder)
+        entries = [(e[0], e[1], e[2], e[3] if len(e) > 3 else '') for e in entries]
+        for tvg_id, name, url, _logo in entries:
             if tvg_id:
                 ids.setdefault(tvg_id, []).append((name, url))
             names.setdefault(vavoo.normalize(name), []).append((name, url))
-        indexed.append((playlist['name'], ids, names))
+        indexed.append((playlist['name'], ids, names, entries))
     return indexed
+
+
+def _indexed_playlists():
+    modified = _file_revision(PLAYLISTS_FILE)
+    if modified is None:
+        return []
+    return _index_playlists(PLAYLISTS_FILE, modified, ONLINE_CACHE_FILE, _file_revision(ONLINE_CACHE_FILE))
 
 
 def matching_streams(channel, exclude=()):
     """Return additional (URL, label) choices, without changing channel mappings."""
-    modified = _file_revision(PLAYLISTS_FILE)
-    if modified is None:
-        return []
     choices = []
     seen = set(exclude)
     key = vavoo.normalize(channel.title)
-    for label, ids, names in _index_playlists(PLAYLISTS_FILE, modified, ONLINE_CACHE_FILE,
-                                             _file_revision(ONLINE_CACHE_FILE)):
+    for label, ids, names, _entries in _indexed_playlists():
         for name, url in ids.get(channel.id) or names.get(key, []):
             if url not in seen:
                 seen.add(url)
                 choices.append((url, 'M3U: %s - %s' % (label, name)))
     return choices
+
+
+def channels_signature():
+    """Kennung der Sender aller M3U-Listen (ohne Adressen); aendert sie sich, wird das EPG neu importiert."""
+    digest = hashlib.md5()
+    for _label, _ids, _names, entries in _indexed_playlists():
+        for tvg_id, name, _url, logo in entries:
+            digest.update(('%s|%s|%s\n' % (tvg_id, name, logo)).encode('utf-8'))
+    return digest.hexdigest()
+
+
+def extra_channels(known_ids=(), known_names=()):
+    """M3U-Eintraege ohne passenden vorhandenen Sender als neue Sender: (id, name, logo, url).
+
+    Eintraege, deren tvg-id oder normalisierter Name bereits bekannt ist, bleiben
+    Zusatz-Streams des vorhandenen Senders (siehe matching_streams). Derselbe Sender
+    aus mehreren Listen wird nur einmal angelegt; weitere Adressen stehen beim
+    Abspielen zur Auswahl.
+    """
+    result = []
+    seen_ids = set()
+    seen_names = set()
+    for _label, _ids, _names, entries in _indexed_playlists():
+        for tvg_id, name, url, logo in entries:
+            key = vavoo.normalize(name)
+            if (tvg_id and tvg_id in known_ids) or (key and key in known_names) or key in seen_names:
+                continue
+            cid = CHANNEL_ID_PREFIX + (tvg_id or key or hashlib.sha256(url.encode('utf-8')).hexdigest()[:10])
+            if cid in seen_ids or cid in known_ids:
+                continue
+            seen_ids.add(cid)
+            if key:
+                seen_names.add(key)
+            result.append((cid, name, logo, url))
+    return result
 
 
 def _add_playlist(dialog, playlists):
@@ -242,6 +286,8 @@ def manage():
                 else:
                     continue
             vavoo._write_json(PLAYLISTS_FILE, playlists)
+            dialog.notification(HEADING, 'Gespeichert - neue Sender erscheinen beim naechsten Start der Senderliste',
+                                xbmcgui.NOTIFICATION_INFO, 4000, False)
         except (OSError, ValueError, RuntimeError) as error:
             _report_error(dialog, error)
 

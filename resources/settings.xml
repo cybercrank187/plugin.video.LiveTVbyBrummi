@@ -13,7 +13,7 @@
         <setting id="epg.builtin" label="Integriertes Free-EPG nutzen (epgshare01)" type="bool" default="true" />
         <setting id="epg.builtin.region" label="Free-EPG Region" type="enum" values="Deutschland|Deutschland + Oesterreich + Schweiz" default="0" visible="eq(-1,true)" />
         <setting id="epg.freetv" label="Joyn-EPG zusaetzlich nutzen (Programm fuer Free-TV- und Vavoo-Sender)" type="bool" default="true" />
-        <setting type="lsep" label="Eigenes EPG: Kategorie 'XMLTV' (Datei oder URL, bis zu 3 Quellen) - erweitert die Grundeinstellung nur um neue Sender"/>
+        <setting type="lsep" label="Eigenes EPG: Kategorie 'XMLTV' (Datei oder URL, bis zu 3 Quellen) - kommt komplett zur Grundeinstellung hinzu, bestehende Sender bleiben"/>
         <setting type="lsep" label="Senderliste"/>
         <setting id="channel.hide.noepg" label="Sender ohne EPG-Daten ausblenden" type="bool" default="true" />
         <setting id="channel.sort.mode" label="Sortierung der Sender" type="enum" values="Deutsche Senderreihenfolge (Das Erste, ZDF, RTL, Sat.1, ...)|Alphabetisch|Reihenfolge der Quelle" default="0" />
@@ -40,6 +40,7 @@
         <setting type="lsep" label="Design"/>
         <setting label="Live TV+ Farbschema anwenden (Rot/Gold/Dunkelgrau/Schwarz)" type="action" action="RunScript($CWD/vavoo.py,theme)" />
         <setting id="livetv.signature" type="text" default="" visible="false" label="" />
+        <setting id="m3u.signature" type="text" default="" visible="false" label="" />
     </category>
     <category label="30101">
         <setting id="xmltv.type" label="XMLTV Source" type="enum" enable="true" visible="true" default="0" values="File|Url" />

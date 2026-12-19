@@ -28,6 +28,7 @@ import html as htmllib
 #
 
 import os
+import itertools
 import threading
 import datetime
 from dateutil import tz
@@ -544,7 +545,7 @@ class Database(object):
                       [self.source.KEY, dateStr, datetime.datetime.now()])
             updatesId = c.lastrowid
 
-            imported = imported_channels = imported_programs = 0
+            imported = imported_channels = imported_programs = filled_skipped = 0
 
             if getData == True:
                 xbmcvfs.delete('special://profile/addon_data/script.tvguide.fullscreen/category_count.ini')
@@ -590,6 +591,13 @@ class Database(object):
                             channel = program.channel.id
                         else:
                             channel = program.channel
+                        if getattr(program, 'fill_only', False):
+                            # Sendung aus eigener Quelle fuer einen vorhandenen Sender: nur in Luecken
+                            c.execute('SELECT 1 FROM programs WHERE source=? AND channel=? AND start_date<? AND end_date>? LIMIT 1',
+                                      [self.source.KEY, channel, program.endDate, program.startDate])
+                            if c.fetchone():
+                                filled_skipped += 1
+                                continue
                         try:
                             c.execute(
                             'INSERT OR REPLACE INTO programs(channel, title, sub_title, start_date, end_date, description, categories, image_large, image_small, season, episode, is_new, is_movie, language, source, updates_id) VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
@@ -599,7 +607,7 @@ class Database(object):
                         except Exception as e:
                             log(e)
 
-                diag('Import fertig: %d Sender, %d Sendungen' % (imported_channels, imported_programs))
+                diag('Import fertig: %d Sender, %d Sendungen, %d eigene Sendungen wegen belegter Zeit uebersprungen' % (imported_channels, imported_programs, filled_skipped))
                 # channels updated
                 c.execute("UPDATE sources SET channels_updated=? WHERE id=?", [datetime.datetime.now(), self.source.KEY])
                 self.conn.commit()
@@ -922,10 +930,11 @@ class Database(object):
         channelList = list()
         if onlyVisible:
             if self.source.KEY == 'xmltv' and ADDON.getSetting('channel.hide.noepg') != 'false':
-                # Sender ohne Programmdaten ausblenden (der Catchup-Eintrag hat nie welche)
-                c.execute('SELECT * FROM channels WHERE source=? AND visible=? AND (id=? OR EXISTS '
+                # Sender ohne Programmdaten ausblenden (der Catchup-Eintrag hat nie welche);
+                # eigene M3U-Sender bleiben sichtbar, auch ohne EPG
+                c.execute('SELECT * FROM channels WHERE source=? AND visible=? AND (id=? OR id LIKE ? OR EXISTS '
                           '(SELECT 1 FROM programs p WHERE p.source=channels.source AND p.channel=channels.id)) ORDER BY weight',
-                          [self.source.KEY, 1, 'catchup'])
+                          [self.source.KEY, 1, 'catchup', 'm3u.%'])
             else:
                 c.execute('SELECT * FROM channels WHERE source=? AND visible=? ORDER BY weight', [self.source.KEY, 1])
         else:
@@ -2163,9 +2172,9 @@ class XMLTVSource(Source):
         """Erzeugt livetv_epg.xml (Grundeinstellung): Vavoo-/Free-TV-Sender mit Stream,
         Free-EPG und Joyn-EPG.
 
-        Eigene XMLTV-Quellen (xmltv 1-3) haben darauf keinen Einfluss: sie werden
-        nach der Grundeinstellung importiert und ergaenzen sie nur um Sender, die
-        dort noch fehlen (siehe getDataFromExternal).
+        Eigene XMLTV-Quellen (xmltv 1-3) und M3U-Listen haben darauf keinen Einfluss:
+        sie werden nach der Grundeinstellung importiert, bestehende Sender bleiben
+        erhalten, neue kommen hinzu (siehe getDataFromExternal).
         """
         import vavoo
         freeFiles = []
@@ -2228,10 +2237,13 @@ class XMLTVSource(Source):
         return path
 
     def getDataFromExternal(self, date, ch_list, progress_callback=None):
-        # Grundeinstellung (Live TV+) zuerst; eigene XMLTV-Quellen danach und nur
-        # mit Sendern, deren ID die Grundeinstellung nicht schon enthaelt. So bleiben
-        # Senderliste, Streams, Reihenfolge und Programm der Basis unveraendert und
-        # eine eigene XML erweitert sie lediglich.
+        # Grundeinstellung (Live TV+) zuerst, danach eigene XMLTV-Quellen und M3U-Listen.
+        # Bestehendes bleibt erhalten: ein eigener Sender mit bekannter ID oder gleichem
+        # Namen wird dem vorhandenen Sender zugeordnet (Stream, Logo und Position bleiben),
+        # seine Sendungen fuellen dort nur Luecken. Alle anderen Sender kommen komplett
+        # mit ihren Sendungen hinzu und werden in die Sortierung eingereiht.
+        import vavoo
+        import m3u_sources
         sources = [(self.liveTvFile, '0'), (self.xmltvFile, ADDON.getSetting('xmltv.offset'))]
         if ADDON.getSetting('xmltv2.enabled') == 'true':
             sources.append((self.xmltv2File, ADDON.getSetting('xmltv2.offset')))
@@ -2240,29 +2252,95 @@ class XMLTVSource(Source):
         sources = [(f, int(o or 0)) for f, o in sources if f and xbmcvfs.exists(f)]
         if not sources:
             raise SourceNotConfiguredException()
-        baseIds = set()
+
+        known = {}      # Sender-ID -> Channel (in Reihenfolge der Aufnahme)
+        by_name = {}    # normalisierter Name -> Sender-ID des zuerst aufgenommenen Senders
+        alias = {}      # ID aus eigener Quelle -> ID des bereits vorhandenen Senders
+        readers = []
         for xmltvFile, time_offset in sources:
             data = self.getDataFromExternal2(xmltvFile, date, ch_list, progress_callback, time_offset)
             if not data:
                 continue
             isBase = xmltvFile == self.liveTvFile
-            skipped = 0
+            introduced = []
+            merged = 0
+            pending = None
+            # XMLTV listet alle <channel> vor den <programme>
             for v in data:
-                if isinstance(v, Channel):
-                    cid = v.id
-                elif isinstance(v, Program):
-                    cid = v.channel.id if isinstance(v.channel, Channel) else v.channel
-                else:
-                    cid = None
+                if not isinstance(v, Channel):
+                    pending = v
+                    break
+                key = vavoo.normalize(v.title)
                 if isBase:
-                    if isinstance(v, Channel):
-                        baseIds.add(cid)
-                elif cid in baseIds:
-                    skipped += 1
+                    # Die Grundeinstellung bleibt vollstaendig, nur doppelte IDs entfallen
+                    target = v.id if v.id in known else None
+                else:
+                    target = v.id if v.id in known else (by_name.get(key) if key else None)
+                if target is not None:
+                    if not isBase:
+                        alias[v.id] = target
+                        merged += 1
                     continue
+                known[v.id] = v
+                if key:
+                    by_name[key] = v.id
+                introduced.append(v.id)
+            readers.append((xmltvFile, data, pending, isBase, introduced))
+            if merged:
+                diag('%s: %d Sender bereits vorhanden, Sendungen fuellen nur Luecken' % (os.path.basename(xmltvFile), merged))
+
+        try:
+            extra = m3u_sources.extra_channels(set(known), set(by_name))
+        except (OSError, ValueError, KeyError, TypeError) as e:
+            xbmc.log('[script.tvguide.fullscreen] M3U-Sender nicht lesbar: %s' % type(e).__name__, xbmc.LOGWARNING)
+            extra = []
+        ADDON.setSetting('m3u.signature', self._m3uSignature())
+        if extra:
+            try:
+                import online_logos
+            except Exception:
+                online_logos = None
+            for cid, title, logo, url in extra:
+                if not logo and online_logos:
+                    try:
+                        logo = online_logos.lookup(title)
+                    except Exception:
+                        logo = ''
+                known[cid] = Channel(cid, title, '', logo, url, True)
+            diag('M3U-Listen: %d eigene Sender ohne Gegenstueck uebernommen' % len(extra))
+
+        for channel in vavoo.sort_channels(list(known.values()), name_of=lambda c: c.title):
+            yield channel
+
+        earlier = set()
+        for xmltvFile, data, pending, isBase, introduced in readers:
+            filled = 0
+            items = data if pending is None else itertools.chain([pending], data)
+            for v in items:
+                if isinstance(v, Channel):
+                    # <channel> nach den Sendungen: nur uebernehmen, wenn noch unbekannt
+                    if v.id in known:
+                        continue
+                    known[v.id] = v
+                    introduced.append(v.id)
+                elif isinstance(v, Program) and not isBase:
+                    cid = alias.get(v.channel, v.channel)
+                    v.channel = cid
+                    if cid in earlier:
+                        v.fill_only = True
+                        filled += 1
                 yield v
-            if skipped:
-                diag('%s: %d Eintraege uebersprungen (Sender bereits in der Grundeinstellung)' % (os.path.basename(xmltvFile), skipped))
+            earlier.update(introduced)
+            if filled:
+                diag('%s: %d Sendungen fuer vorhandene Sender (nur Luecken)' % (os.path.basename(xmltvFile), filled))
+
+    def _m3uSignature(self):
+        try:
+            import m3u_sources
+            return m3u_sources.channels_signature()
+        except (OSError, ValueError, KeyError, TypeError) as e:
+            xbmc.log('[script.tvguide.fullscreen] M3U-Listen nicht lesbar: %s' % type(e).__name__, xbmc.LOGWARNING)
+            return ''
 
     def getDataFromExternal2(self, xmltvFile, date, ch_list, progress_callback=None, time_offset=None):
         if xbmcvfs.exists(xmltvFile):
@@ -2275,6 +2353,8 @@ class XMLTVSource(Source):
     def isUpdated(self, channelsLastUpdated, programLastUpdate):
         files = [f for f in self._xmltvFiles() if f and xbmcvfs.exists(f)]
         if channelsLastUpdated is None or not files:
+            return True
+        if self._m3uSignature() != ADDON.getSetting('m3u.signature'):
             return True
         for f in files:
             stat = xbmcvfs.Stat(f)
