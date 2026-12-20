@@ -51,6 +51,7 @@ ID oder gleicher Name, z. B. "Das Erste HD" = "Das Erste"), behaelt Stream,
 Logo und Platz der Grundeinstellung; seine Sendungen aus der eigenen XML
 fuellen nur Zeiten, fuer die noch kein Programm vorliegt. Werden Sender ohne
 EPG-Daten angezeigt, steht in deren Zeile der Sendername.
+<img width="1006" height="968" alt="info" src="https://github.com/user-attachments/assets/dd236ae7-2c04-426e-9995-4ee3e8091f07" />
 
 **Online-Logos:** Fehlende Senderlogos werden aus
 [tv-logo/tv-logos](https://github.com/tv-logo/tv-logos) und
